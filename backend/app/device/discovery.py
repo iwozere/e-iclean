@@ -22,7 +22,7 @@ ListConnectedUdids = Callable[[], Awaitable[set]]
 async def default_list_connected_udids() -> set:
     """Real implementation: confined pymobiledevice3 import (AGENTS.md §9).
 
-    `list_devices` is a coroutine function as of pymobiledevice3 9.32.0 (confirmed
+    `list_devices` is a coroutine function as of pymobiledevice3 9.32.0, still in 11.78.1 (confirmed
     empirically - it was not always async in older versions, see spec §9.1).
     """
     from pymobiledevice3.usbmux import list_devices

@@ -13,7 +13,7 @@ RequestPairing = Callable[[str], Awaitable[bool]]
 
 
 async def default_is_paired(udid: str) -> bool:
-    """`create_using_usbmux` is a coroutine function as of pymobiledevice3 9.32.0
+    """`create_using_usbmux` is a coroutine function as of pymobiledevice3 9.32.0, still in 11.78.1
     (confirmed empirically, see spec §9.1 - API surface drifts across versions)."""
     from pymobiledevice3.lockdown import create_using_usbmux
 

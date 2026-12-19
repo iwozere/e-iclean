@@ -140,7 +140,8 @@ class MockAfcClient:
 class PymobiledeviceAfcClient:
     """Real AFC client backed by pymobiledevice3 (version pinned in
     backend/requirements.txt; API surface below was confirmed empirically against the
-    installed 9.32.0 at the time this was written - re-verify on upgrade, spec §9.1).
+    installed 9.32.0 at the time this was written and re-checked against 11.78.1 -
+    re-verify on upgrade, spec §9.1).
 
     IMPORTANT (spec §9 open question 3, confirmed empirically): this AFC surface has
     no fseek. `fopen`/`fread`/`fclose` operate over a single sequential read cursor

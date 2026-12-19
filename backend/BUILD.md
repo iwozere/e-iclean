@@ -10,7 +10,7 @@ and wired into Tauri as an `externalBin` sidecar.
 
 ```
 cd backend
-.venv/Scripts/python.exe -m pip install "pyinstaller==6.21.0" "pyinstaller-hooks-contrib==2026.6"
+.venv/Scripts/python.exe -m pip install "pyinstaller==6.22.3" "pyinstaller-hooks-contrib==2026.11"
 .venv/Scripts/python.exe -m PyInstaller --onefile --name eiclean-backend --console run.py
 ```
 

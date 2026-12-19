@@ -1,7 +1,7 @@
 """SQLModel ORM models — mirrors docs/project_specification.md §5.3 exactly."""
-from datetime import datetime
 from typing import Optional, Any
 
+from pydantic import NaiveDatetime
 from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
@@ -35,7 +35,7 @@ class Device(SQLModel, table=True):
 
     udid: str = Field(primary_key=True)
     display_name: Optional[str] = None
-    last_connected_at: Optional[datetime] = None
+    last_connected_at: Optional[NaiveDatetime] = None
 
 
 class TransferItem(SQLModel, table=True):
@@ -47,14 +47,14 @@ class TransferItem(SQLModel, table=True):
     remote_path: str
     file_name: str
     remote_size_bytes: int
-    remote_modified_at: Optional[datetime] = None
+    remote_modified_at: Optional[NaiveDatetime] = None
     local_path: Optional[str] = None
     bytes_transferred: int = Field(default=0)
     status: str = Field(default=STATUS_PENDING)
     checksum_local: Optional[str] = None
     live_photo_pair_id: Optional[int] = Field(default=None, foreign_key="transfer_items.id")
     error_message: Optional[str] = None
-    last_attempt_at: Optional[datetime] = None
+    last_attempt_at: Optional[NaiveDatetime] = None
 
 
 class TransferSession(SQLModel, table=True):
@@ -62,8 +62,8 @@ class TransferSession(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     device_udid: str = Field(foreign_key="devices.udid")
-    started_at: Optional[datetime] = None
-    ended_at: Optional[datetime] = None
+    started_at: Optional[NaiveDatetime] = None
+    ended_at: Optional[NaiveDatetime] = None
     total_files: Optional[int] = None
     total_bytes: Optional[int] = None
     outcome: Optional[str] = None  # completed | interrupted | cancelled
@@ -90,10 +90,10 @@ class LibraryFile(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     local_path: str = Field(unique=True)
     size_bytes: int
-    modified_at: Optional[datetime] = None
+    modified_at: Optional[NaiveDatetime] = None
     content_hash: Optional[str] = None  # sha256, populated after hashing
     perceptual_hash: Optional[str] = None  # e.g. 64-bit dHash, hex-encoded
-    last_scanned_at: Optional[datetime] = None
+    last_scanned_at: Optional[NaiveDatetime] = None
     status: str = Field(default=LIBRARY_FILE_ACTIVE)
     # The scan root this file was discovered under - lets the scan-exclusion rule
     # (spec FR-L8) and the delete-folder relative-path move (FR-L7) both be computed
@@ -107,7 +107,7 @@ class DuplicateGroup(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     group_type: str  # exact | near
     similarity_score: Optional[float] = None  # NULL for exact groups
-    created_at: Optional[datetime] = None
+    created_at: Optional[NaiveDatetime] = None
 
 
 class DuplicateGroupMember(SQLModel, table=True):
