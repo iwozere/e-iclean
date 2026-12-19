@@ -7,13 +7,11 @@ surface to the user goes through `AppError` with a stable `code` and a plain-lan
 """
 from __future__ import annotations
 
-from typing import Optional
-
 
 class AppError(Exception):
     """An error that is safe to show to the user, with an optional technical detail."""
 
-    def __init__(self, code: str, message: str, detail: Optional[str] = None) -> None:
+    def __init__(self, code: str, message: str, detail: str | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
@@ -61,7 +59,7 @@ _MESSAGES = {
 }
 
 
-def app_error(code: str, detail: Optional[str] = None) -> AppError:
+def app_error(code: str, detail: str | None = None) -> AppError:
     """
     Build an `AppError` for a known error code using its plain-language message.
 

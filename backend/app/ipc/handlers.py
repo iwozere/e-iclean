@@ -4,9 +4,9 @@ Thin by design (AGENTS.md §9: routers/handlers thin, services do the work). The
 emitter is injected by app.main at startup via `configure()` since it owns stdout.
 """
 import asyncio
-from datetime import datetime, timezone
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
 
 from sqlmodel import select
 
@@ -67,7 +67,7 @@ _logger = setup_logger(__name__)
 
 EventEmitter = Callable[[str, object], Awaitable[None]]
 
-_emit_event: Optional[EventEmitter] = None
+_emit_event: EventEmitter | None = None
 
 
 def configure(emit_event: EventEmitter) -> None:
@@ -115,7 +115,7 @@ async def handle_device_connect(params: DeviceConnectParams) -> DeviceConnectRes
         device = session.get(Device, params.udid)
         if device is None:
             device = Device(udid=params.udid)
-        device.last_connected_at = datetime.now(timezone.utc)
+        device.last_connected_at = datetime.now(UTC)
         session.add(device)
         session.commit()
 
@@ -197,13 +197,16 @@ def _retry_failed_items(udid: str) -> None:
 def _get_or_create_session(udid: str) -> int:
     with get_session() as session:
         existing = session.exec(
-            select(TransferSession).where(TransferSession.device_udid == udid, TransferSession.outcome.is_(None))  # type: ignore[union-attr]
+            select(TransferSession).where(
+                TransferSession.device_udid == udid,
+                TransferSession.outcome.is_(None),  # type: ignore[union-attr]
+            )
         ).first()
         if existing is not None:
             assert existing.id is not None
             return existing.id
 
-        created = TransferSession(device_udid=udid, started_at=datetime.now(timezone.utc))
+        created = TransferSession(device_udid=udid, started_at=datetime.now(UTC))
         session.add(created)
         session.commit()
         session.refresh(created)

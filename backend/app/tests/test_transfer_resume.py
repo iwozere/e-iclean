@@ -59,7 +59,7 @@ async def test_disconnect_does_not_emit_verification_complete(destination, event
     engine = TransferEngine(udid, destination, afc, events)
 
     try:
-        await handlers._run_transfer_then_verify(1, engine, udid)  # noqa: SLF001
+        await handlers._run_transfer_then_verify(1, engine, udid)
 
         assert not any(event == "verification_complete" for event, _ in events.collected)
         assert any(event == "connection_lost" for event, _ in events.collected)

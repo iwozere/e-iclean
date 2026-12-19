@@ -5,7 +5,7 @@ doesn't expose a reliable cross-platform push API via pymobiledevice3, so a 1-2 
 poll loop is the documented approach (FR-1).
 """
 import asyncio
-from typing import Awaitable, Callable, Optional
+from collections.abc import Awaitable, Callable
 
 from pymobiledevice3.exceptions import ConnectionFailedToUsbmuxdError
 
@@ -38,7 +38,7 @@ class DeviceWatcher:
         self,
         on_event: EventEmitter,
         list_connected_udids: ListConnectedUdids = default_list_connected_udids,
-        poll_interval: Optional[float] = None,
+        poll_interval: float | None = None,
     ) -> None:
         self._on_event = on_event
         self._list_connected_udids = list_connected_udids

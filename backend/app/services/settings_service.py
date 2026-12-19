@@ -2,7 +2,6 @@
 table (app.models.Setting). Values are stored as plain strings; callers own any type
 conversion, matching the loosely-typed `values: dict` shape of the settings.* IPC
 methods (docs/ipc_protocol.md)."""
-from typing import Optional
 
 from sqlmodel import select
 
@@ -16,7 +15,7 @@ def get_all_settings() -> dict[str, str]:
         return {row.key: row.value for row in rows}
 
 
-def get_setting(key: str) -> Optional[str]:
+def get_setting(key: str) -> str | None:
     with get_session() as session:
         row = session.get(Setting, key)
         return row.value if row else None

@@ -5,8 +5,8 @@ the queue processes one item at a time (settings.TRANSFER_CONCURRENCY exists for
 future toggle, see spec §5.7 settings screen, but is not yet wired to multiple workers).
 """
 import asyncio
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
 
 from sqlalchemy import func
 from sqlmodel import select
@@ -167,7 +167,7 @@ class TransferEngine:
             return Path(subdir) / file_name
         return Path(subdir) / disambiguated_name(file_name, remote_path)
 
-    def _next_item_id(self) -> Optional[int]:
+    def _next_item_id(self) -> int | None:
         with get_session() as session:
             item = session.exec(
                 select(TransferItem)
@@ -208,12 +208,15 @@ class TransferEngine:
             session.commit()
 
         try:
-            with open(partial_path, mode) as fh:
+            # Local file I/O runs in a worker thread, like the device reads, so the
+            # event loop keeps answering IPC requests during a transfer.
+            fh = await asyncio.to_thread(open, partial_path, mode)
+            with fh:
                 fh.seek(offset)
                 chunks_since_flush = 0
                 while offset < remote_size:
                     chunk = await self._read_chunk_safe(remote_path, offset, remote_size)
-                    fh.write(chunk)
+                    await asyncio.to_thread(fh.write, chunk)
                     offset += len(chunk)
                     chunks_since_flush += 1
 

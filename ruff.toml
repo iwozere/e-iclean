@@ -1,0 +1,6 @@
+# Python code checks for backend/ (AGENTS.md 1.2): uvx ruff check backend
+line-length = 120
+target-version = "py313"
+
+[lint]
+extend-select = ["E501"]  # enforce the 120-character limit

@@ -75,7 +75,13 @@ pub async fn spawn_sidecar(app: AppHandle) -> Result<(IpcClient, Child), String>
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("failed to spawn backend sidecar ({}): {}", program.display(), e))?;
+        .map_err(|e| {
+            format!(
+                "failed to spawn backend sidecar ({}): {}",
+                program.display(),
+                e
+            )
+        })?;
 
     let stdin = child.stdin.take().expect("sidecar stdin was not piped");
     let stdout = child.stdout.take().expect("sidecar stdout was not piped");

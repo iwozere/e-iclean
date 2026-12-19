@@ -18,7 +18,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional, Protocol, cast
+from typing import Any, Protocol, cast
 
 from app.config import settings
 from app.utils.logger import setup_logger
@@ -30,7 +30,7 @@ _logger = setup_logger(__name__)
 class AfcFileInfo:
     path: str
     size: int
-    modified_at: Optional[datetime] = None
+    modified_at: datetime | None = None
 
 
 class SeekNotSupportedError(Exception):
@@ -83,7 +83,7 @@ class MockAfcClient:
     from path prefixes, mirroring the real iPhone layout (/DCIM/100APPLE/IMG_0001.HEIC).
     """
 
-    def __init__(self, files: Optional[dict[str, bytes]] = None) -> None:
+    def __init__(self, files: dict[str, bytes] | None = None) -> None:
         self._files: dict[str, bytes] = dict(files or {})
         self.unseekable_paths: set[str] = set()
         # Test-only knob (mirrors unseekable_paths above): lets tests simulate a
@@ -137,6 +137,11 @@ class MockAfcClient:
         return data
 
 
+def _file_info(path: str, stat: dict[str, Any]) -> AfcFileInfo:
+    """Build an AfcFileInfo from an `AfcService.stat` result."""
+    return AfcFileInfo(path=path, size=int(stat["st_size"]), modified_at=cast(datetime | None, stat.get("st_mtime")))
+
+
 class PymobiledeviceAfcClient:
     """Real AFC client backed by pymobiledevice3 (version pinned in
     backend/requirements.txt; API surface below was confirmed empirically against the
@@ -186,8 +191,8 @@ class PymobiledeviceAfcClient:
             return lockdown, afc
 
         self._lockdown, self._afc = self._run(_connect())
-        self._open_path: Optional[str] = None
-        self._open_handle: Optional[int] = None
+        self._open_path: str | None = None
+        self._open_handle: int | None = None
         self._open_position: int = 0
 
     def _run(self, coro):
@@ -210,7 +215,7 @@ class PymobiledeviceAfcClient:
             # destination-folder nesting (transfer_engine.py) to work at all against
             # a real device; it was silently dropped here before, which would have
             # put every real file in the "unknown-date" bucket.
-            out.append(AfcFileInfo(path=full_path, size=int(stat["st_size"]), modified_at=cast(Optional[datetime], stat.get("st_mtime"))))
+            out.append(_file_info(full_path, stat))
         return out
 
     def list_subdirectories(self, remote_dir: str) -> list[str]:
@@ -224,7 +229,7 @@ class PymobiledeviceAfcClient:
 
     def file_info(self, remote_path: str) -> AfcFileInfo:
         stat = self._run(self._afc.stat(remote_path))
-        return AfcFileInfo(path=remote_path, size=int(stat["st_size"]), modified_at=cast(Optional[datetime], stat.get("st_mtime")))
+        return _file_info(remote_path, stat)
 
     def read_chunk(self, remote_path: str, offset: int, length: int) -> bytes:
         # A single fread (or the fopen preceding it) can fail transiently on a session
@@ -244,7 +249,7 @@ class PymobiledeviceAfcClient:
         # failure and moves on to the next item.
         from pymobiledevice3.exceptions import AfcException
 
-        last_exc: Optional[Exception] = None
+        last_exc: Exception | None = None
         for attempt in range(settings.AFC_READ_RETRY_ATTEMPTS):
             try:
                 if attempt > 0 or self._open_path != remote_path or offset != self._open_position:
@@ -287,7 +292,9 @@ class PymobiledeviceAfcClient:
             try:
                 self._run(self._afc.fclose(self._open_handle))
             except Exception:  # pylint: disable=broad-except
-                pass
+                # Best effort: the handle is dropped either way, and a dead session
+                # is reported by the next read, not here.
+                _logger.debug("afc_client: fclose failed path=%s", self._open_path, exc_info=True)
         self._open_handle = None
         self._open_path = None
         self._open_position = 0

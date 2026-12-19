@@ -1,13 +1,13 @@
 """Pydantic request/response/event schemas for IPC payloads (docs/ipc_protocol.md)."""
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel
 
 
 class DeviceInfo(BaseModel):
     udid: str
-    display_name: Optional[str] = None
+    display_name: str | None = None
     connected: bool = True
 
 
@@ -27,7 +27,7 @@ class DeviceConnectParams(BaseModel):
 
 class DeviceConnectResult(BaseModel):
     status: str  # connected | awaiting_trust | timed_out
-    device: Optional[DeviceInfo] = None
+    device: DeviceInfo | None = None
 
 
 # --- library.enumerate ---
@@ -99,13 +99,13 @@ class LibraryFileInfo(BaseModel):
     id: int
     local_path: str
     size_bytes: int
-    modified_at: Optional[datetime] = None
+    modified_at: datetime | None = None
 
 
 class DuplicateGroupInfo(BaseModel):
     id: int
     group_type: str  # exact | near
-    similarity_score: Optional[float] = None
+    similarity_score: float | None = None
     members: list[LibraryFileInfo]
 
 
@@ -166,7 +166,7 @@ class DeviceDisconnectedEvent(BaseModel):
 
 class DeviceConnectedEvent(BaseModel):
     udid: str
-    display_name: Optional[str] = None
+    display_name: str | None = None
 
 
 class EnumerationProgressEvent(BaseModel):

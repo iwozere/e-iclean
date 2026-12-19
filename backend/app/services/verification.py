@@ -1,8 +1,8 @@
 """Verify-before-delete workflow (spec §5.6): size check + SHA-256 checksum."""
 import asyncio
 import hashlib
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Awaitable, Callable
 
 from sqlmodel import select
 

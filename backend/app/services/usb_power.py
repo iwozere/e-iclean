@@ -13,7 +13,6 @@ observing "Invalid Parameters" - powercfg only supports /SetAcValueIndex and
 """
 import re
 import subprocess
-from typing import Optional
 
 from app.utils.logger import setup_logger
 
@@ -22,8 +21,8 @@ _logger = setup_logger(__name__)
 _USB_SELECTIVE_SUSPEND_SUBGROUP = "2a737441-1930-4402-8d77-b2bebba308a3"
 _USB_SELECTIVE_SUSPEND_SETTING = "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
 
-_previous_ac_value: Optional[str] = None
-_previous_dc_value: Optional[str] = None
+_previous_ac_value: str | None = None
+_previous_dc_value: str | None = None
 
 
 def disable_usb_selective_suspend() -> None:

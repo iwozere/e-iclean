@@ -3,19 +3,18 @@
 Handlers are registered by app.ipc.handlers (the wiring layer — see AGENTS.md §9,
 "routers thin, services do the work"). This module stays generic.
 """
-from typing import Any, Awaitable, Callable, Type, TypeVar
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from pydantic import BaseModel
 
 from app.utils.errors import BACKEND_INTERNAL, app_error
 
 Handler = Callable[[Any], Awaitable[BaseModel]]
-P = TypeVar("P", bound=BaseModel)
-R = TypeVar("R", bound=BaseModel)
 
 
 class _MethodSpec:
-    def __init__(self, params_model: Type[BaseModel], handler: Handler) -> None:
+    def __init__(self, params_model: type[BaseModel], handler: Handler) -> None:
         self.params_model = params_model
         self.handler = handler
 
@@ -23,10 +22,10 @@ class _MethodSpec:
 _registry: dict[str, _MethodSpec] = {}
 
 
-def register(method: str, params_model: Type[P]):
+def register[P: BaseModel](method: str, params_model: type[P]):
     """Decorator: register `handler` as the implementation of IPC method `method`."""
 
-    def decorator(handler: Callable[[P], Awaitable[R]]) -> Callable[[P], Awaitable[R]]:
+    def decorator[R: BaseModel](handler: Callable[[P], Awaitable[R]]) -> Callable[[P], Awaitable[R]]:
         _registry[method] = _MethodSpec(params_model, handler)
         return handler
 

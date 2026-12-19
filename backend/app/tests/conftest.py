@@ -1,6 +1,12 @@
 """Shared test fixtures. Every test gets an isolated in-memory-equivalent SQLite DB —
 tests must never touch the real %APPDATA%/EiClean state (AGENTS.md §12)."""
+import os
+import tempfile
 from pathlib import Path
+
+# The log file is opened when the first app module is imported, so its folder must be
+# set before the imports below, or test runs write into the real backend.log.
+os.environ["EICLEAN_LOG_DIR"] = str(Path(tempfile.gettempdir()) / "eiclean-test-logs")
 
 import pytest
 

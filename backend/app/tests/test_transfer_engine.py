@@ -3,18 +3,17 @@ and disconnect handling."""
 import asyncio
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
+from app.db import get_session
 from app.device.afc_client import AfcConnectionLostError, MockAfcClient
 from app.models import STATUS_COPIED, STATUS_FAILED, STATUS_PARTIAL, STATUS_PENDING, TransferItem
 from app.services.transfer_engine import OUTCOME_DISCONNECTED, OUTCOME_DRAINED, TransferEngine
-from app.db import get_session
 
 JULY = datetime(2026, 7, 15, 12, 0, 0)
 AUGUST = datetime(2026, 8, 3, 9, 0, 0)
 
 
-def _make_item(remote_path: str, data: bytes, modified_at: Optional[datetime] = JULY) -> int:
+def _make_item(remote_path: str, data: bytes, modified_at: datetime | None = JULY) -> int:
     with get_session() as session:
         item = TransferItem(
             device_udid="udid-1",
@@ -94,7 +93,7 @@ async def test_resume_seeks_to_last_confirmed_offset(destination, events):
     # Sabotage the remote copy for the already-transferred range so a correct resume
     # (which never re-reads those bytes) still produces the right file, while a bug
     # that restarts from zero would copy the sabotaged bytes and fail the assertion.
-    afc._files[remote_path] = b"Z" * 4096 + full_data[4096:]  # noqa: SLF001
+    afc._files[remote_path] = b"Z" * 4096 + full_data[4096:]
 
     engine = TransferEngine("udid-1", destination, afc, events)
     await engine.run()
@@ -264,13 +263,13 @@ async def test_concurrent_run_calls_serialize_instead_of_racing(destination, eve
     afc = MockAfcClient({remote_path: data})
     engine = TransferEngine("udid-1", destination, afc, events)
 
-    await engine._run_lock.acquire()  # noqa: SLF001 - simulate a run() already in flight
+    await engine._run_lock.acquire()
     try:
         task = asyncio.ensure_future(engine.run())
         await asyncio.sleep(0)  # let the second call start and block on the lock
         assert not task.done()
     finally:
-        engine._run_lock.release()  # noqa: SLF001
+        engine._run_lock.release()
 
     outcome = await task
     assert outcome == OUTCOME_DRAINED

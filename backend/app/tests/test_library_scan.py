@@ -4,11 +4,11 @@ import random
 from pathlib import Path
 
 from PIL import Image
+from sqlmodel import select
 
 from app.db import get_session
 from app.models import DUPLICATE_GROUP_NEAR, DuplicateGroup, DuplicateGroupMember, LibraryFile
 from app.services.library_scan import is_delete_folder, scan_library
-from sqlmodel import select
 
 
 def _make_random_image(path: Path, seed: int) -> None:

@@ -10,6 +10,10 @@ use crate::ipc::IpcClient;
 /// params })` for every IPC method in docs/ipc_protocol.md, rather than one bespoke
 /// Tauri command per method.
 #[tauri::command]
-pub async fn backend_call(ipc: State<'_, IpcClient>, method: String, params: Value) -> Result<Value, Value> {
+pub async fn backend_call(
+    ipc: State<'_, IpcClient>,
+    method: String,
+    params: Value,
+) -> Result<Value, Value> {
     ipc.call(&method, params).await
 }

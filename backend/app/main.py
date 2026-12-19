@@ -10,7 +10,6 @@ from typing import Any
 
 from app.db import init_db
 from app.device.discovery import DeviceWatcher
-from app.ipc import handlers  # pyright: ignore[reportUnusedImport]  (registers IPC methods)
 from app.ipc.dispatcher import dispatch
 from app.ipc.protocol import decode_message, encode_message, make_error_response, make_notification, make_response
 from app.services.usb_power import disable_usb_selective_suspend, restore_usb_selective_suspend

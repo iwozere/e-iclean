@@ -5,9 +5,9 @@ local folders the user points it at.
 """
 import asyncio
 import hashlib
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
 
 import imagehash
 from PIL import Image, UnidentifiedImageError
@@ -61,7 +61,7 @@ def _walk_image_files(root: Path) -> list[Path]:
     return out
 
 
-def _hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
+def _hash_file(path: Path) -> tuple[str | None, str | None]:
     """Compute (content_hash, perceptual_hash) for one file. Called via
     asyncio.to_thread (see scan_library) - CPU-bound (image decode + hashing), must
     stay off the event loop thread. Returns None for a hash that couldn't be computed
@@ -89,7 +89,7 @@ def _hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
     return content_hash, perceptual_hash
 
 
-def _needs_hashing(existing: Optional[LibraryFile], size_bytes: int, modified_at: Optional[datetime]) -> bool:
+def _needs_hashing(existing: LibraryFile | None, size_bytes: int, modified_at: datetime | None) -> bool:
     """False if `existing` already reflects this exact size+modified_at pair and a
     content hash was already computed - mirrors
     enumeration.py::requeue_missing_local_files's self-healing philosophy from the
@@ -116,8 +116,8 @@ async def _process_file(path: Path, root: str) -> None:
         existing = session.exec(select(LibraryFile).where(LibraryFile.local_path == local_path)).first()
         needs_hash = _needs_hashing(existing, size_bytes, modified_at)
 
-    content_hash: Optional[str] = None
-    perceptual_hash: Optional[str] = None
+    content_hash: str | None = None
+    perceptual_hash: str | None = None
     if needs_hash:
         content_hash, perceptual_hash = await asyncio.to_thread(_hash_file, path)
 

@@ -3,7 +3,7 @@ forever (see backend/app/ipc/handlers.py::_retry_failed_items) - surfaced by a r
 ~12k-item transfer where a filename-collision bug (transfer_engine.py) permanently
 failed ~1000 items with no way to recover short of re-enumerating the whole device."""
 from app.db import get_session
-from app.ipc.handlers import _retry_failed_items  # noqa: SLF001
+from app.ipc.handlers import _retry_failed_items
 from app.models import STATUS_FAILED, STATUS_IN_PROGRESS, STATUS_PENDING, STATUS_VERIFIED, TransferItem
 
 

@@ -1,7 +1,7 @@
 """Trust / pairing flow: poll until the user accepts "Trust This Computer" or times out."""
 import asyncio
 import time
-from typing import Awaitable, Callable, Optional
+from collections.abc import Awaitable, Callable
 
 from app.config import settings
 from app.utils.logger import setup_logger
@@ -38,7 +38,7 @@ async def wait_for_trust(
     udid: str,
     is_paired: IsPaired = default_is_paired,
     request_pairing: RequestPairing = default_request_pairing,
-    timeout: Optional[float] = None,
+    timeout: float | None = None,
 ) -> bool:
     """
     Poll until the device is paired (user tapped Trust) or the timeout elapses.
@@ -59,14 +59,14 @@ async def wait_for_trust(
         if await asyncio.wait_for(is_paired(udid), timeout=attempt_timeout):
             return True
     except Exception:  # pylint: disable=broad-except
-        _logger.debug("pairing: initial is_paired check failed for udid=%s", udid)
+        _logger.debug("pairing: initial is_paired check failed for udid=%s", udid, exc_info=True)
 
     while time.monotonic() < deadline:
         try:
             if await asyncio.wait_for(request_pairing(udid), timeout=attempt_timeout):
                 return True
         except Exception:  # pylint: disable=broad-except
-            _logger.debug("pairing: request_pairing attempt failed for udid=%s, retrying", udid)
+            _logger.debug("pairing: request_pairing attempt failed for udid=%s, retrying", udid, exc_info=True)
         await asyncio.sleep(1.0)
 
     _logger.warning("pairing: timed out waiting for trust udid=%s", udid)

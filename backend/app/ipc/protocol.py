@@ -1,6 +1,6 @@
 """Newline-delimited JSON message framing — docs/ipc_protocol.md."""
 import json
-from typing import Any, Optional
+from typing import Any
 
 
 def encode_message(message: dict[str, Any]) -> str:
@@ -25,5 +25,5 @@ def make_notification(event: str, data: Any) -> dict:
     return {"event": event, "data": data}
 
 
-def request_id_and_method(message: dict) -> tuple[Optional[str], Optional[str]]:
+def request_id_and_method(message: dict) -> tuple[str | None, str | None]:
     return message.get("id"), message.get("method")

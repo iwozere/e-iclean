@@ -1,5 +1,5 @@
 """SQLModel ORM models — mirrors docs/project_specification.md §5.3 exactly."""
-from typing import Optional, Any
+from typing import Any
 
 from pydantic import NaiveDatetime
 from sqlalchemy import UniqueConstraint
@@ -34,39 +34,39 @@ class Device(SQLModel, table=True):
     __tablename__: Any = "devices"
 
     udid: str = Field(primary_key=True)
-    display_name: Optional[str] = None
-    last_connected_at: Optional[NaiveDatetime] = None
+    display_name: str | None = None
+    last_connected_at: NaiveDatetime | None = None
 
 
 class TransferItem(SQLModel, table=True):
     __tablename__: Any = "transfer_items"
     __table_args__ = (UniqueConstraint("device_udid", "remote_path"),)
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     device_udid: str = Field(foreign_key="devices.udid")
     remote_path: str
     file_name: str
     remote_size_bytes: int
-    remote_modified_at: Optional[NaiveDatetime] = None
-    local_path: Optional[str] = None
+    remote_modified_at: NaiveDatetime | None = None
+    local_path: str | None = None
     bytes_transferred: int = Field(default=0)
     status: str = Field(default=STATUS_PENDING)
-    checksum_local: Optional[str] = None
-    live_photo_pair_id: Optional[int] = Field(default=None, foreign_key="transfer_items.id")
-    error_message: Optional[str] = None
-    last_attempt_at: Optional[NaiveDatetime] = None
+    checksum_local: str | None = None
+    live_photo_pair_id: int | None = Field(default=None, foreign_key="transfer_items.id")
+    error_message: str | None = None
+    last_attempt_at: NaiveDatetime | None = None
 
 
 class TransferSession(SQLModel, table=True):
     __tablename__: Any = "transfer_sessions"
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     device_udid: str = Field(foreign_key="devices.udid")
-    started_at: Optional[NaiveDatetime] = None
-    ended_at: Optional[NaiveDatetime] = None
-    total_files: Optional[int] = None
-    total_bytes: Optional[int] = None
-    outcome: Optional[str] = None  # completed | interrupted | cancelled
+    started_at: NaiveDatetime | None = None
+    ended_at: NaiveDatetime | None = None
+    total_files: int | None = None
+    total_bytes: int | None = None
+    outcome: str | None = None  # completed | interrupted | cancelled
 
 
 # Fixed status values for library_files.status (spec §11.3). Never invent ad-hoc
@@ -87,13 +87,13 @@ class LibraryFile(SQLModel, table=True):
 
     __tablename__: Any = "library_files"
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     local_path: str = Field(unique=True)
     size_bytes: int
-    modified_at: Optional[NaiveDatetime] = None
-    content_hash: Optional[str] = None  # sha256, populated after hashing
-    perceptual_hash: Optional[str] = None  # e.g. 64-bit dHash, hex-encoded
-    last_scanned_at: Optional[NaiveDatetime] = None
+    modified_at: NaiveDatetime | None = None
+    content_hash: str | None = None  # sha256, populated after hashing
+    perceptual_hash: str | None = None  # e.g. 64-bit dHash, hex-encoded
+    last_scanned_at: NaiveDatetime | None = None
     status: str = Field(default=LIBRARY_FILE_ACTIVE)
     # The scan root this file was discovered under - lets the scan-exclusion rule
     # (spec FR-L8) and the delete-folder relative-path move (FR-L7) both be computed
@@ -104,10 +104,10 @@ class LibraryFile(SQLModel, table=True):
 class DuplicateGroup(SQLModel, table=True):
     __tablename__: Any = "duplicate_groups"
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     group_type: str  # exact | near
-    similarity_score: Optional[float] = None  # NULL for exact groups
-    created_at: Optional[NaiveDatetime] = None
+    similarity_score: float | None = None  # NULL for exact groups
+    created_at: NaiveDatetime | None = None
 
 
 class DuplicateGroupMember(SQLModel, table=True):

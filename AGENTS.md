@@ -59,6 +59,8 @@ thread / off the Rust main thread).
 - One public class or function per file, where practical.
 - Always use the project **`.venv`** for Python work (located at `backend/.venv/`).
 - If you find diagnostics / linter issues in code you touch, fix them immediately.
+- Check the backend with `uvx ruff check backend` (settings in `ruff.toml`) and `pyright` (settings in
+  `pyrightconfig.json`); both must pass.
 - Prefer clear, maintainable code over clever one-liners.
 - The backend has **no HTTP framework**. Do not introduce FastAPI/Flask/etc. — the
   sidecar speaks JSON-RPC over stdio only (see `docs/ipc_protocol.md`).

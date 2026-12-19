@@ -6,7 +6,7 @@ is checked per pair-group before any AFC `remove` call is issued, so a group is 
 deleted in full or not attempted at all.
 """
 import asyncio
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 from app.config import settings
 from app.db import get_session

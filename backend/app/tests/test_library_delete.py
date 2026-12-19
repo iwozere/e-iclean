@@ -2,6 +2,8 @@
 (default) vs. permanent delete, collision handling, and duplicate-group pruning."""
 from pathlib import Path
 
+from sqlmodel import select
+
 from app.db import get_session
 from app.models import (
     LIBRARY_FILE_ACTIVE,
@@ -12,7 +14,6 @@ from app.models import (
     LibraryFile,
 )
 from app.services.library_delete import delete_batch, delete_folder_for
-from sqlmodel import select
 
 
 def _make_library_file(local_path: Path, scan_root: Path, content: bytes = b"data") -> int:
