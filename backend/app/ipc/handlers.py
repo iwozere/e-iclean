@@ -61,7 +61,7 @@ from app.services.transfer_engine import OUTCOME_DRAINED, TransferEngine
 from app.services.verification import verify_session
 from app.state import state
 from app.utils.errors import DEVICE_NOT_FOUND, app_error
-from app.utils.logger import setup_logger
+from app.utils.logger import log_dir, setup_logger
 
 _logger = setup_logger(__name__)
 
@@ -409,7 +409,7 @@ async def handle_settings_get(_params: EmptyParams) -> SettingsGetResult:
         values={
             **get_all_settings(),
             "concurrency": app_settings.TRANSFER_CONCURRENCY,
-            "log_dir": str(app_settings.APP_DATA_DIR / "logs"),
+            "log_dir": str(log_dir()),
         }
     )
 

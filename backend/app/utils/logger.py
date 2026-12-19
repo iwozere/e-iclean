@@ -12,7 +12,8 @@ _BACKUP_COUNT = 5
 _configured = False
 
 
-def _log_dir() -> Path:
+def log_dir() -> Path:
+    """The folder holding backend.log: $EICLEAN_LOG_DIR, else %APPDATA%/EiClean/logs."""
     return Path(os.environ.get(_LOG_DIR_ENV, str(_DEFAULT_LOG_DIR)))
 
 
@@ -21,11 +22,11 @@ def _configure_root() -> None:
     if _configured:
         return
 
-    log_dir = _log_dir()
-    log_dir.mkdir(parents=True, exist_ok=True)
+    directory = log_dir()
+    directory.mkdir(parents=True, exist_ok=True)
 
     handler = logging.handlers.RotatingFileHandler(
-        log_dir / "backend.log",
+        directory / "backend.log",
         maxBytes=_MAX_BYTES,
         backupCount=_BACKUP_COUNT,
         encoding="utf-8",
