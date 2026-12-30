@@ -41,5 +41,8 @@ Copied photos and videos stay in the folder you chose. We have no data about you
 If CableRoll starts to handle data differently, this page changes with that version. The
 [history of this page](https://github.com/CableRoll/cableroll/commits/main/PRIVACY.md) shows every change.
 
-For questions, open an issue on [GitHub](https://github.com/CableRoll/cableroll/issues). Everybody can read it, so leave out anything
+For questions about privacy, write to [cableroll@outlook.com](mailto:cableroll@outlook.com). We use your message and your address only
+to answer you. The mailbox is at Microsoft.
+
+You can also open an issue on [GitHub](https://github.com/CableRoll/cableroll/issues). Everybody can read it, so leave out anything
 private.

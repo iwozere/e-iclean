@@ -45,6 +45,7 @@ To remove it with its data: `Get-AppxPackage CableRoll.Test | Remove-AppxPackage
    - Reason for `runFullTrust`: CableRoll is a desktop program that talks to an iPhone through Apple's USB service, writes
      to the folder that the user chooses, and turns off USB power saving while it runs if the user
      allows it.
+   - Support contact: `cableroll@outlook.com`.
    - License terms: GPL-3.0-or-later, with a link to the source code. `pymobiledevice3` requires a GPL license.
    - Credit line: "iPhone is a trademark of Apple Inc., registered in the U.S. and other countries and regions."
    - Name the dependency on Apple's driver in the certification notes too (policy 10.2.4). It is allowed case by case.
