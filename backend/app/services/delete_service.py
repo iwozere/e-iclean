@@ -3,7 +3,8 @@
 Delete is always an explicit, separate user action. Every path here refuses to touch
 anything that isn't `verified`, and never splits a Live Photo pair (FR-8): eligibility
 is checked per pair-group before any AFC `remove` call is issued, so a group is either
-deleted in full or not attempted at all.
+deleted in full or not attempted at all. The copy on this PC is checked again right before the original is
+deleted: it may be gone since the verification, for example because its drive was unplugged.
 """
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -13,6 +14,7 @@ from app.db import get_session
 from app.device.afc_client import AfcClient
 from app.models import DELETE_ELIGIBLE_STATUSES, STATUS_DELETED, TransferItem
 from app.schemas import DeleteBatchFailure, DeleteProgressEvent
+from app.services.enumeration import local_file_matches
 from app.utils.errors import AFC_IO_ERROR, DELETE_NOT_VERIFIED, app_error
 from app.utils.logger import setup_logger
 
@@ -89,6 +91,8 @@ def _group_is_delete_eligible(session, member_ids: list[int]) -> bool:
         member = session.get(TransferItem, member_id)
         if member is None or member.status not in DELETE_ELIGIBLE_STATUSES:
             return False
+        if not local_file_matches(member.local_path, member.remote_size_bytes):
+            return False
     return True
 
 
@@ -102,6 +106,9 @@ def _delete_one(item_id: int, afc: AfcClient) -> tuple[bool, str]:
         # eligible, but re-check here since this runs as a separate DB transaction.
         if item.status not in DELETE_ELIGIBLE_STATUSES:
             _logger.warning("delete_service: refused non-verified item_id=%s status=%s", item_id, item.status)
+            return False, DELETE_NOT_VERIFIED
+        if not local_file_matches(item.local_path, item.remote_size_bytes):
+            _logger.warning("delete_service: refused, no matching local copy item_id=%s", item_id)
             return False, DELETE_NOT_VERIFIED
 
         try:

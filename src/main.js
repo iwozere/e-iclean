@@ -2,7 +2,7 @@
 import { api, onEvent } from "./api.js";
 import * as ui from "./ui.js";
 
-const APP_VERSION = "1.0.2";
+const APP_VERSION = "1.0.3";
 // Mirrors USB_CONSENT_KEY in backend/app/services/usb_power.py.
 const USB_CONSENT_KEY = "usb_power_saving_off";
 console.log(`CableRoll web UI v${APP_VERSION}`);
@@ -232,18 +232,6 @@ function handleVerificationComplete({ verified_count, total_count, item_ids, ver
 function handleDeleteProgress(payload) {
   if (payload.deleted) state.deletedCount += 1;
   ui.renderDeleteProgress({ deletedCount: state.deletedCount, totalCount: state.verifiedCount });
-  if (state.deletedCount >= state.verifiedCount && state.verifiedCount > 0) {
-    setScreen("done");
-    ui.renderDoneSummary({
-      // Same fix as handleVerificationComplete above: state.totalItems/totalBytes are
-      // the whole device library, not what actually got verified and deleted this
-      // round - using them here overstated the done summary whenever some items had
-      // failed (e.g. claiming the full library size was freed when only a subset was).
-      copiedCount: state.verifiedCount,
-      freedBytes: state.freeableBytes,
-      destination: state.destination,
-    });
-  }
 }
 
 // --- Library Cleanup module (spec §11) - fully independent of the iPhone-transfer
@@ -330,7 +318,9 @@ function onLibraryCompareModalBackdropClick(event) {
 }
 
 function onKeyDown(event) {
-  if (event.key === "Escape") ui.closeCompareModal();
+  if (event.key !== "Escape") return;
+  ui.closeCompareModal();
+  ui.closeDeleteConfirm();
 }
 
 function recomputeLibrarySelection() {
@@ -401,10 +391,36 @@ async function onPauseTransfer() {
   if (state.sessionId) await api.transferPause(state.sessionId);
 }
 
-async function onFreeUpSpace() {
-  const itemIds = state.verifiedItemIds || [];
+function onFreeUpSpace() {
+  if (!state.verifiedItemIds.length) return;
+  ui.openDeleteConfirm({
+    count: state.verifiedItemIds.length,
+    sizeBytes: state.freeableBytes,
+    destination: state.destination,
+  });
+}
+
+/** The only place that deletes from the iPhone. Reached only from the confirmation dialog. */
+async function onDeleteConfirmed() {
+  ui.closeDeleteConfirm();
+  ui.renderError(null);
+  state.deletedCount = 0;
+  ui.renderDeleteProgress({ deletedCount: 0, totalCount: state.verifiedCount });
   setScreen("deleting");
-  await api.deleteBatch(itemIds);
+  try {
+    // The response is the end of the deletion, also if some files could not be deleted.
+    const result = await api.deleteBatch(state.verifiedItemIds);
+    ui.renderDoneSummary({
+      deletedCount: result.deleted_count,
+      failedCount: result.failures.length,
+      freedBytes: state.freeableBytes,
+      destination: state.destination,
+    });
+    setScreen("done");
+  } catch (err) {
+    ui.renderError(backendErrorMessage(err));
+    setScreen("ready_to_clean");
+  }
 }
 
 async function onOpenDestination() {
@@ -432,6 +448,8 @@ function wireButtons() {
   document.getElementById("start-transfer-btn")?.addEventListener("click", onStartTransfer);
   document.getElementById("pause-transfer-btn")?.addEventListener("click", onPauseTransfer);
   document.getElementById("free-up-space-btn")?.addEventListener("click", onFreeUpSpace);
+  document.getElementById("delete-confirm-cancel-btn")?.addEventListener("click", ui.closeDeleteConfirm);
+  document.getElementById("delete-confirm-ok-btn")?.addEventListener("click", onDeleteConfirmed);
   document.getElementById("open-destination-btn")?.addEventListener("click", onOpenDestination);
   document.getElementById("recheck-library-btn-ready")?.addEventListener("click", onRecheckLibrary);
   document.getElementById("recheck-library-btn-done")?.addEventListener("click", onRecheckLibrary);

@@ -378,3 +378,12 @@ footer {
   color: var(--text-dim);
   font-size: 12px;
 }
+
+.confirm-dialog {
+  max-width: 460px;
+}
+
+button.danger {
+  background: #c93c37;
+  color: #fff;
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CableRoll</title>
-  <link rel="stylesheet" href="style.css?v=1.0.2" />
+  <link rel="stylesheet" href="style.css?v=1.0.3" />
 </head>
 <body>
   <header>
@@ -111,7 +111,7 @@
           <p id="cleanup-duration" class="banner-note" hidden></p>
           <p id="cleanup-failed-note" class="banner-note" hidden></p>
         </div>
-        <button id="free-up-space-btn">Free Up Space</button>
+        <button id="free-up-space-btn">Free Up Space&hellip;</button>
         <button id="recheck-library-btn-ready" class="secondary">Re-check Library</button>
       </section>
 
@@ -186,6 +186,22 @@
     </div>
   </main>
 
+  <div id="delete-confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" hidden>
+    <div class="modal-content confirm-dialog">
+      <h2 id="delete-confirm-title">Delete <span id="delete-confirm-count">0</span> files from your iPhone?</h2>
+      <p>
+        This deletes <strong>all</strong> photos and videos that were copied to this PC and checked, and frees
+        <span id="delete-confirm-size">0 B</span>. They are deleted permanently and don't go to &ldquo;Recently
+        Deleted&rdquo; on the iPhone.
+      </p>
+      <p>Your copies stay in <strong id="delete-confirm-destination"></strong>.</p>
+      <div class="row">
+        <button id="delete-confirm-cancel-btn" type="button" class="secondary">Cancel</button>
+        <button id="delete-confirm-ok-btn" type="button" class="danger">Delete from iPhone</button>
+      </div>
+    </div>
+  </div>
+
   <div id="library-compare-modal" class="modal-overlay" hidden>
     <div class="modal-content">
       <div class="modal-header">
@@ -196,8 +212,8 @@
     </div>
   </div>
 
-  <footer>CableRoll v1.0.2</footer>
+  <footer>CableRoll v1.0.3</footer>
 
-  <script type="module" src="main.js?v=1.0.2"></script>
+  <script type="module" src="main.js?v=1.0.3"></script>
 </body>
 </html>

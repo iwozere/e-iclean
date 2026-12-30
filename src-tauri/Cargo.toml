@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.2"
+version = "1.0.3"
 description = "CableRoll - resumable iPhone photo/video transfer to Windows"
 authors = ["CableRoll"]
 license = "GPL-3.0-or-later"

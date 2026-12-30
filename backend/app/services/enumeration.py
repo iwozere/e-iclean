@@ -96,7 +96,7 @@ def requeue_missing_local_files(udid: str) -> int:
         ).all()
         reset = 0
         for item in items:
-            if not _local_file_matches(item.local_path, item.remote_size_bytes):
+            if not local_file_matches(item.local_path, item.remote_size_bytes):
                 item.status = STATUS_PENDING
                 item.bytes_transferred = 0
                 item.checksum_local = None
@@ -109,7 +109,8 @@ def requeue_missing_local_files(udid: str) -> int:
         return reset
 
 
-def _local_file_matches(local_path, expected_size: int) -> bool:
+def local_file_matches(local_path, expected_size: int) -> bool:
+    """Whether the copy on this PC exists and has the size of the original."""
     if not local_path:
         return False
     try:

@@ -2,6 +2,9 @@
 
 These are the hard safety-requirement tests — see AGENTS.md §15 item 9.
 """
+import pytest
+
+from app.config import settings
 from app.db import get_session
 from app.device.afc_client import MockAfcClient
 from app.models import STATUS_COPIED, STATUS_DELETED, STATUS_VERIFIED, TransferItem
@@ -9,10 +12,13 @@ from app.services.delete_service import delete_batch
 
 
 def _add_item(session, file_name: str, status: str) -> TransferItem:
+    local_path = settings.APP_DATA_DIR / file_name  # a temporary folder, see conftest.py
+    local_path.write_bytes(b"x" * 10)
     item = TransferItem(
         device_udid="udid-1",
         remote_path=f"/DCIM/100APPLE/{file_name}",
         file_name=file_name,
+        local_path=str(local_path),
         remote_size_bytes=10,
         status=status,
     )
@@ -131,3 +137,25 @@ async def test_deletes_both_halves_of_verified_live_photo_pair(events):
         assert motion_item is not None
         assert image_item.status == STATUS_DELETED
         assert motion_item.status == STATUS_DELETED
+
+
+@pytest.mark.parametrize("damage", ["missing", "truncated"])
+async def test_keeps_original_without_an_intact_local_copy(events, damage):
+    remote_path = "/DCIM/100APPLE/IMG_0005.HEIC"
+    with get_session() as session:
+        item = _add_item(session, "IMG_0005.HEIC", STATUS_VERIFIED)
+        session.commit()
+        session.refresh(item)
+        assert item.id is not None
+        item_id = item.id
+    copy = settings.APP_DATA_DIR / "IMG_0005.HEIC"
+    if damage == "missing":
+        copy.unlink()
+    else:
+        copy.write_bytes(b"x")
+
+    afc = MockAfcClient({remote_path: b"x" * 10})
+    deleted_count, failures = await delete_batch([item_id], afc, events)
+
+    assert (deleted_count, len(failures)) == (0, 1)
+    assert afc.file_info(remote_path).size == 10

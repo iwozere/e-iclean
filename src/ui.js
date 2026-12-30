@@ -133,13 +133,26 @@ export function renderDeleteProgress({ deletedCount, totalCount }) {
   setText("delete-progress-label", `${deletedCount} / ${totalCount} deleted`);
 }
 
-export function renderDoneSummary({ copiedCount, freedBytes, destination }) {
-  setText("done-summary", `${copiedCount} photos and videos copied and verified (${formatBytes(freedBytes)}).`);
-  const link = document.getElementById("done-destination-link");
-  if (link) {
-    link.textContent = destination;
-    link.dataset.path = destination;
-  }
+export function renderDoneSummary({ deletedCount, failedCount, freedBytes, destination }) {
+  const files = (count) => `${count} file${count === 1 ? "" : "s"}`;
+  const summary = failedCount
+    ? `Deleted ${files(deletedCount)} from your iPhone. ${files(failedCount)} could not be deleted and stay there. ` +
+      "Click Re-check Library to try again."
+    : `Deleted ${files(deletedCount)} from your iPhone and freed ${formatBytes(freedBytes)}.`;
+  setText("done-summary", summary);
+  setText("done-destination-link", destination || "");
+}
+
+export function openDeleteConfirm({ count, sizeBytes, destination }) {
+  setText("delete-confirm-count", count);
+  setText("delete-confirm-size", formatBytes(sizeBytes));
+  setText("delete-confirm-destination", destination || "the folder you chose");
+  document.getElementById("delete-confirm-modal").hidden = false;
+  document.getElementById("delete-confirm-cancel-btn").focus();
+}
+
+export function closeDeleteConfirm() {
+  document.getElementById("delete-confirm-modal").hidden = true;
 }
 
 export function renderLibraryScanProgress({ scanned, total }) {
