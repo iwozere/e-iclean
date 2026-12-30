@@ -16,7 +16,7 @@ backend finds out by itself which version it is (`app/utils/app_dirs.py`).
 
 ## Build and try it
 
-`./build-store.ps1` needs the Windows SDK and creates `dist\store\CableRoll-x.y.z.msix`. The package is not signed,
+`./build-store.ps1` needs the Windows SDK and creates `dist\store\CableRoll-Test-x.y.z.msix`. The package is not signed,
 because the Store does that. To try it without the Store:
 
 1. Turn on **Developer Mode** in the Windows settings.
@@ -31,10 +31,10 @@ To remove it with its data: `Get-AppxPackage CableRoll.Test | Remove-AppxPackage
 
 ## Submission
 
-1. Register as an individual developer in [Partner Center](https://partner.microsoft.com/dashboard) and reserve the name.
-   Check the name for trademarks first (project_specification.md §9, question 6).
-2. Build with the values from **Product identity** there:
-   `./build-store.ps1 -Name ... -Publisher "CN=..." -PublisherName ... -DisplayName ...`
+1. The name CableRoll is reserved in [Partner Center](https://partner.microsoft.com/dashboard), for the publisher Kosyrev Apps.
+   Check it for trademarks before publishing (project_specification.md §9, question 6).
+2. Build the package with `./build-store.ps1 -Submission`. It creates `dist\store\CableRoll-x.y.z.msix` with the values from
+   **Product identity** there.
 3. Run the Windows App Certification Kit on the package.
 4. Upload the package and fill in the listing:
    - Privacy policy: `https://github.com/CableRoll/cableroll/blob/main/PRIVACY.md`. Update it whenever the app stores or sends

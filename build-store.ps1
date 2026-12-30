@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Build the package for the Microsoft Store (dist\store\CableRoll-x.y.z.msix). See docs/microsoft-store.md.
+  Build the package for the Microsoft Store (dist\store\CableRoll-Test-x.y.z.msix, or with -Submission CableRoll-x.y.z.msix). See docs/microsoft-store.md.
 
 .DESCRIPTION
-  The package is not signed, because the Store signs it. The defaults are for trying it on this PC. The values for a
-  submission are in Partner Center, under Product identity.
+  The package is not signed, because the Store signs it. The defaults are for trying it on this PC. Use
+  -Submission for the package to upload.
 
 .NOTES
   Needs the Windows SDK and everything that build-installer.ps1 needs.
@@ -16,6 +16,8 @@ param(
     [string]$PublisherName = "CableRoll",
     # Name of the app as reserved in Partner Center.
     [string]$DisplayName = "CableRoll",
+    # Build the package to upload, with the product identity from Partner Center, instead of one to try on this PC.
+    [switch]$Submission,
     # Python for the build environment, see build-backend.ps1.
     [string]$Python,
     # Use build\cableroll-backend as it is, without building it again.
@@ -25,6 +27,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Submission) {
+    $Name = "KosyrevApps.CableRoll"
+    $Publisher = "CN=3F388A2D-0D10-4FF1-A440-9BC34871F0CB"
+    $PublisherName = "Kosyrev Apps"
+}
 $repo = $PSScriptRoot
 $store = Join-Path $repo "backend\packaging\store"
 $build = Join-Path $repo "build"
@@ -85,6 +92,6 @@ Copy-Item (Join-Path $build "THIRD-PARTY.txt") $package
 Copy-Item (Join-Path $repo "LICENSE") (Join-Path $package "LICENSE.txt")
 Copy-Item (Join-Path $build "cableroll-backend") $package -Recurse
 Copy-Item (Join-Path $icons "*") $package -Recurse
-$msix = Join-Path $out "CableRoll-$version.msix"
+$msix = Join-Path $out $(if ($Submission) { "CableRoll-$version.msix" } else { "CableRoll-Test-$version.msix" })
 Invoke-Tool $makeappx @("pack", "/d", $package, "/p", $msix, "/o")
 Write-Host "== Store package ready: $msix ($([math]::Round((Get-Item $msix).Length / 1MB)) MB) ==" -ForegroundColor Green
