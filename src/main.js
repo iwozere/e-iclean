@@ -2,8 +2,10 @@
 import { api, onEvent } from "./api.js";
 import * as ui from "./ui.js";
 
-const APP_VERSION = "0.1.9";
-console.log(`E-iClean web UI v${APP_VERSION}`);
+const APP_VERSION = "1.0.2";
+// Mirrors USB_CONSENT_KEY in backend/app/services/usb_power.py.
+const USB_CONSENT_KEY = "usb_power_saving_off";
+console.log(`CableRoll web UI v${APP_VERSION}`);
 
 const state = {
   screen: "disconnected",
@@ -95,8 +97,20 @@ async function refreshLibrary(udid) {
   const settings = await api.settingsGet();
   state.destination = settings.values?.destination_default || state.destination;
   ui.renderDestination(state.destination);
+  ui.renderUsbConsent(settings.values?.[USB_CONSENT_KEY]);
 
   setScreen("ready");
+}
+
+async function onUsbConsent(allowed) {
+  const value = allowed ? "yes" : "no";
+  try {
+    await api.settingsSet({ [USB_CONSENT_KEY]: value });
+    ui.renderUsbConsent(value);
+  } catch (err) {
+    ui.renderUsbConsent(allowed ? "no" : "yes");
+    ui.renderError(backendErrorMessage(err));
+  }
 }
 
 async function handleDeviceConnected({ udid, display_name }) {
@@ -393,10 +407,12 @@ async function onFreeUpSpace() {
   await api.deleteBatch(itemIds);
 }
 
-function onOpenDestination() {
-  // Known gap: opening Explorer needs the Tauri opener plugin's revealItemInDir, not
-  // yet wired here (openUrl below only covers the driver-download links).
-  window.alert(`Open this folder in Explorer:\n${state.destination}`);
+async function onOpenDestination() {
+  try {
+    await window.__TAURI__.opener.revealItemInDir(state.destination);
+  } catch {
+    ui.renderError(`The folder couldn't be opened. Your files are in ${state.destination}`);
+  }
 }
 
 function onExternalLinkClick(event) {
@@ -408,6 +424,11 @@ function onExternalLinkClick(event) {
 
 function wireButtons() {
   document.getElementById("choose-destination-btn")?.addEventListener("click", onChooseDestination);
+  document.getElementById("usb-consent-allow-btn")?.addEventListener("click", () => onUsbConsent(true));
+  document.getElementById("usb-consent-deny-btn")?.addEventListener("click", () => onUsbConsent(false));
+  document
+    .getElementById("usb-consent-checkbox")
+    ?.addEventListener("change", (event) => onUsbConsent(event.target.checked));
   document.getElementById("start-transfer-btn")?.addEventListener("click", onStartTransfer);
   document.getElementById("pause-transfer-btn")?.addEventListener("click", onPauseTransfer);
   document.getElementById("free-up-space-btn")?.addEventListener("click", onFreeUpSpace);
@@ -448,7 +469,7 @@ function wireBackendEvents() {
   onEvent("library_scan_progress", handleLibraryScanProgress);
   onEvent("library_scan_complete", handleLibraryScanComplete);
   onEvent("backend_crashed", () =>
-    ui.renderError("The backend process stopped unexpectedly. Restart E-iClean.")
+    ui.renderError("The backend process stopped unexpectedly. Restart CableRoll.")
   );
 }
 

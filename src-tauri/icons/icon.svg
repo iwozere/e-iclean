@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9dff"/><stop offset="1" stop-color="#2459d6"/></linearGradient></defs>
+<rect x="16" y="16" width="480" height="480" rx="108" fill="url(#b)"/>
+<!-- cable: rolls once around the picture and ends in a plug -->
+<path d="M256 418A162 162 0 1 1 418 256V330" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/>
+<rect x="382" y="322" width="72" height="66" rx="14" fill="#fff"/><rect x="396" y="384" width="44" height="40" rx="5" fill="#cfe0ff"/>
+<!-- picture -->
+<rect x="168" y="182" width="176" height="148" rx="22" fill="#fff"/>
+<circle cx="214" cy="225" r="17" fill="#ffc23d"/>
+<path d="M184 314l50-54 30 30 26-34 38 58z" fill="#2459d6" stroke="#2459d6" stroke-width="6" stroke-linejoin="round"/>
+</svg>

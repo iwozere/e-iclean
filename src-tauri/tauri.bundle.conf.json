@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "../build/cableroll-backend/": "cableroll-backend/",
+      "../LICENSE": "LICENSE.txt",
+      "../build/THIRD-PARTY.txt": "THIRD-PARTY.txt"
+    }
+  }
+}

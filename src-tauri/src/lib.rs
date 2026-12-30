@@ -6,12 +6,13 @@ mod sidecar;
 use std::sync::Arc;
 
 use tauri::Manager;
-use tokio::process::Child;
 use tokio::sync::Mutex as AsyncMutex;
 
-/// Holds the sidecar's `Child` handle so it can be killed on app exit. Wrapped for
+use crate::sidecar::Sidecar;
+
+/// Holds the `Sidecar` handle so it can be stopped on app exit. Wrapped for
 /// interior mutability since Tauri-managed state must be `Send + Sync + 'static`.
-struct SidecarProcess(Arc<AsyncMutex<Option<Child>>>);
+struct SidecarProcess(Arc<AsyncMutex<Option<Sidecar>>>);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,7 +29,7 @@ pub fn run() {
             }
 
             let app_handle = app.handle().clone();
-            let child_slot: Arc<AsyncMutex<Option<Child>>> = Arc::new(AsyncMutex::new(None));
+            let child_slot: Arc<AsyncMutex<Option<Sidecar>>> = Arc::new(AsyncMutex::new(None));
             let child_slot_for_setup = child_slot.clone();
 
             tauri::async_runtime::block_on(async move {
@@ -57,8 +58,8 @@ pub fn run() {
                 if let Some(sidecar_process) = app_handle.try_state::<SidecarProcess>() {
                     let slot = sidecar_process.0.clone();
                     tauri::async_runtime::block_on(async move {
-                        if let Some(mut child) = slot.lock().await.take() {
-                            let _ = child.kill().await;
+                        if let Some(sidecar) = slot.lock().await.take() {
+                            sidecar.stop().await;
                         }
                     });
                 }

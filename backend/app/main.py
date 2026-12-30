@@ -5,6 +5,7 @@ responses/notifications to stdout. Also owns the device watcher loop and the USB
 power-management mitigation for the process lifetime.
 """
 import asyncio
+import io
 import sys
 from typing import Any
 
@@ -12,7 +13,7 @@ from app.db import init_db
 from app.device.discovery import DeviceWatcher
 from app.ipc.dispatcher import dispatch
 from app.ipc.protocol import decode_message, encode_message, make_error_response, make_notification, make_response
-from app.services.usb_power import disable_usb_selective_suspend, restore_usb_selective_suspend
+from app.services.usb_power import apply_usb_consent, restore_usb_selective_suspend
 from app.utils.errors import BACKEND_INTERNAL, AppError, app_error
 from app.utils.logger import setup_logger
 
@@ -84,6 +85,10 @@ async def _read_lines():
 
 async def run_stdio_loop() -> None:
     """Initialize the DB and device watcher, then read+dispatch requests forever."""
+    # The shell sends and expects UTF-8, whatever the encoding of this Windows is.
+    for stream in (sys.stdin, sys.stdout):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
     init_db()
     _logger.info("backend: starting stdio loop")
 
@@ -94,8 +99,8 @@ async def run_stdio_loop() -> None:
     watcher = DeviceWatcher(on_event=_on_device_event)
     watcher_task = asyncio.create_task(watcher.run())
 
-    disable_usb_selective_suspend()
     try:
+        await asyncio.to_thread(apply_usb_consent)
         async for line in _read_lines():
             asyncio.create_task(_handle_line(line))
     finally:

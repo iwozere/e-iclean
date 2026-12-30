@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-iClean</title>
-  <link rel="stylesheet" href="style.css?v=0.1.9" />
+  <title>CableRoll</title>
+  <link rel="stylesheet" href="style.css?v=1.0.2" />
 </head>
 <body>
   <header>
-    <h1>E-iClean</h1>
+    <h1>CableRoll</h1>
     <nav id="mode-nav">
       <button id="mode-nav-transfer" class="mode-tab active" type="button">iPhone Transfer</button>
       <button id="mode-nav-library" class="mode-tab" type="button">Clean My Library</button>
@@ -24,7 +24,7 @@
     <div id="driver-missing-banner" class="banner" hidden>
       <p>
         <strong>Apple Mobile Device Support isn't installed.</strong> This is Apple's own
-        USB driver &mdash; Windows needs it before any app, including E-iClean, can talk to
+        USB driver &mdash; Windows needs it before any app, including CableRoll, can talk to
         an iPhone over the cable. Install it once from Apple or Microsoft, then reconnect
         your iPhone.
       </p>
@@ -33,7 +33,7 @@
         <a href="https://support.apple.com/en-us/HT210384" class="external-link">Get iTunes for Windows (Apple.com)</a>
       </p>
       <p class="banner-note">
-        E-iClean doesn't include this driver in its own installer &mdash; it's Apple's
+        CableRoll doesn't include this driver in its own installer &mdash; it's Apple's
         proprietary software, and Apple's license only allows installing it through Apple's
         or Microsoft's own channels, not bundled inside a third-party installer. This is the
         same reason every other iPhone desktop tool asks you to install it separately.
@@ -66,6 +66,22 @@
             <button id="choose-destination-btn" class="secondary">Choose Folder&hellip;</button>
           </div>
         </div>
+        <div id="usb-consent-question" class="panel" hidden>
+          <p><strong>Keep the USB connection awake?</strong></p>
+          <p class="banner-note">
+            Windows can put USB ports to sleep to save power, which may interrupt a long transfer. CableRoll can turn
+            off this Windows setting (&ldquo;USB selective suspend&rdquo;) while it is open. When you close it, the
+            setting goes back to what it was.
+          </p>
+          <div class="row">
+            <button id="usb-consent-allow-btn" type="button">Allow</button>
+            <button id="usb-consent-deny-btn" type="button" class="secondary">Not now</button>
+          </div>
+        </div>
+        <label id="usb-consent-choice" class="checkbox-row" hidden>
+          <input type="checkbox" id="usb-consent-checkbox" />
+          Turn off USB power saving in Windows while CableRoll is open
+        </label>
         <button id="start-transfer-btn">Start Transfer</button>
       </section>
 
@@ -121,7 +137,7 @@
       <section id="screen-library-idle" class="screen">
         <h2>Clean My Library</h2>
         <p>
-          Point this at any folder of photos on your PC &mdash; not just an E-iClean
+          Point this at any folder of photos on your PC &mdash; not just a CableRoll
           transfer destination &mdash; to find exact and near-duplicate copies. Nothing
           is deleted without your review; no iPhone connection is needed for this.
         </p>
@@ -180,8 +196,8 @@
     </div>
   </div>
 
-  <footer>E-iClean v0.1.8</footer>
+  <footer>CableRoll v1.0.2</footer>
 
-  <script type="module" src="main.js?v=0.1.9"></script>
+  <script type="module" src="main.js?v=1.0.2"></script>
 </body>
 </html>

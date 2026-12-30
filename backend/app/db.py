@@ -6,6 +6,7 @@ Alembic at that point (see AGENTS.md §9).
 """
 from sqlmodel import Session, SQLModel, create_engine
 
+import app.models  # noqa: F401 - defines the tables that init_db() creates
 from app.config import settings
 
 _engine = None

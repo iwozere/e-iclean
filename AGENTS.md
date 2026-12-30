@@ -1,6 +1,6 @@
-# Agent & Contributor Guide — E-iClean
+# Agent & Contributor Guide — CableRoll
 
-This document describes the conventions and working agreements for **E-iClean**, a
+This document describes the conventions and working agreements for **CableRoll**, a
 local-only Windows app that copies photos/videos from an iPhone to a local folder with
 resumable transfer and verify-before-delete semantics. It is binding for both human
 developers and AI agents contributing to the codebase. It is the single source of truth
@@ -13,13 +13,13 @@ any scope decisions. This file is about *how* to build it, not *what* to build.
 
 ## 0. Project Overview
 
-E-iClean is a **two-process desktop app**:
+CableRoll is a **two-process desktop app**:
 
 | Path | Stack | Purpose |
 |------|-------|---------|
 | `src-tauri/` | **Rust**, Tauri 2 | App shell: window, process lifecycle, spawns/owns the Python sidecar, bridges IPC to the webview, native OS calls (power management, file dialogs). |
 | `src/` | **Vanilla JS** (no build step), HTML, CSS | Web player UI — connect/transfer/verify/delete screens. |
-| `backend/` | Python 3.13 | Sidecar process: `pymobiledevice3` device comms, transfer engine (queue/resume), SQLite state, verification, deletion. Talks to the Rust core over stdio JSON-RPC — **never serves HTTP**, has no network listener. |
+| `backend/` | Python 3.15 | Sidecar process: `pymobiledevice3` device comms, transfer engine (queue/resume), SQLite state, verification, deletion. Talks to the Rust core over stdio JSON-RPC — **never serves HTTP**, has no network listener. |
 
 Runtime context:
 
@@ -29,7 +29,8 @@ Runtime context:
 - iPhone communication is **USB only** for v1, via `pymobiledevice3` (usbmux, lockdownd,
   AFC). No software is installed on the iPhone beyond the stock "Trust This Computer"
   prompt.
-- Persistence is **SQLite**, one file per install at `%APPDATA%/EiClean/state.db`.
+- Persistence is **SQLite**, one file per install at `%APPDATA%/CableRoll/state.db`
+  (the Microsoft Store version uses its package folder, see `app/utils/app_dirs.py`).
 - This is a **fully local, no-telemetry product**. Never add a network call that isn't
   local device communication without flagging it to the user first.
 
@@ -69,10 +70,12 @@ thread / off the Rust main thread).
 
 When modifying any file in `src/`, you **MUST**:
 
-1. Bump the version string shown in the UI (settings screen footer).
+1. Bump the version string shown in the UI (footer of `index.html`).
 2. Bump the version in the `console.log` at the top of `main.js`.
 3. Bump the `?v=X.X.X` query parameter on **every** `<script>` and `<link>` tag in
    `index.html` so the WebView doesn't serve a stale cached asset.
+4. Set the same version in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, which the installer and
+   the Store package use. `backend/app/tests/test_versions.py` checks that all of them match.
 
 Also bump the version in `docs/DEVELOPMENT.md`'s status line when shipping a
 user-visible change. `README.md` is end-user-facing marketing copy, not a technical
@@ -136,7 +139,7 @@ from app.utils.logger import setup_logger
 _logger = setup_logger(__name__)
 ```
 
-Logs write to a local rotating file at `%APPDATA%/EiClean/logs/`. **Never** transmit
+Logs write to a local rotating file at `%APPDATA%/CableRoll/logs/`. **Never** transmit
 logs anywhere — this product has no telemetry in MVP (§5.9, §7 of the spec).
 
 ### 3.2 Lazy formatting (always)
@@ -403,9 +406,8 @@ Rules:
 - **Backend alone** (for fast iteration without the Rust shell): `cd backend && python
   run.py` — it will just sit reading stdio, so pair it with the test suite rather than
   expecting interactive output.
-- **Production build**: `cargo tauri build` — this must only be run after the backend
-  has been frozen with PyInstaller into `backend/dist/` per the build script (added once
-  the installer task starts; see `docs/project_specification.md` §5.8).
+- **Production build**: `./build-installer.ps1` for the installer and `./build-store.ps1` for the Microsoft Store
+  package. Both freeze the backend first. See `backend/BUILD.md` and `docs/microsoft-store.md`.
 - **Toolchain location on this machine**: Rust/Cargo live under `D:\tools\cargo` and
   `D:\tools\rustup` (`CARGO_HOME`/`RUSTUP_HOME`), already on `PATH`. Don't assume the
   default `%USERPROFILE%\.cargo` location.
@@ -454,4 +456,4 @@ Rules:
 
 ---
 
-*Last updated: 2026-07-01*
+*Last updated: 2026-12-30*

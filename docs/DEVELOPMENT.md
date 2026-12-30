@@ -1,6 +1,6 @@
-# Developing E-iClean
+# Developing CableRoll
 
-This is the contributor/developer guide. If you're looking for what E-iClean does
+This is the contributor/developer guide. If you're looking for what CableRoll does
 and how to install it, see the top-level [README.md](../README.md). See
 `project_specification.md` for the full product spec and `ipc_protocol.md` for the
 Rust&harr;Python contract. Contributor conventions live in `../AGENTS.md` — read it
@@ -17,6 +17,9 @@ Remaining before MVP acceptance criteria (spec §5.10) are fully closed: an end-
 against the **frozen** PyInstaller build specifically (dev mode only so far — see
 "Freezing the backend" below). See "Known gaps" below for the full list, including
 several real bugs found and fixed via this real-device session.
+
+**Windows builds (v1.0.0, 2026-12-30):** Python 3.15, an installer, and a package for the Microsoft Store (not
+submitted yet). See "Building" below.
 
 **Also implemented (v0.1.8, 2026-07-11):** the Library Cleanup module (spec §11) - a
 second, independent "Clean My Library" mode for finding exact/near-duplicate photos in
@@ -41,7 +44,7 @@ HTTP, no network listener. See `ipc_protocol.md`.
 - **Rust** (stable, MSVC toolchain) + Tauri CLI (`cargo install tauri-cli --locked`).
   On this machine, Rust lives at `D:\tools\cargo` / `D:\tools\rustup`
   (`CARGO_HOME` / `RUSTUP_HOME`), already on `PATH`.
-- **Python 3.13**, with a project-local venv at `backend/.venv`.
+- **Python 3.15**, with a project-local venv at `backend/.venv`.
 - **Visual Studio Build Tools** (C++ workload) for the MSVC linker — already present
   on this machine via the existing VS2022 Community install.
 - **WebView2 Runtime** — present on Windows 10 21H2+/11 by default.
@@ -50,7 +53,7 @@ HTTP, no network listener. See `ipc_protocol.md`.
 
 ```powershell
 cd backend
-py -m venv .venv
+py -3.15 -m venv .venv
 .venv\Scripts\pip.exe install -r requirements.txt
 cd ..
 ```
@@ -80,18 +83,8 @@ cd backend
 
 ## Building
 
-```powershell
-cargo tauri build
-```
-
-Production builds need the Python backend frozen into a standalone executable
-(PyInstaller), referenced from `src-tauri/src/sidecar.rs` instead of the dev-mode venv
-path. See "Freezing the backend" below for current status.
-
-## Freezing the backend (PyInstaller)
-
-See `backend/BUILD.md` for the frozen-executable build process, current status, and
-known issues with bundling `pymobiledevice3`'s native dependencies.
+`./build-installer.ps1` builds the Windows installer and `./build-store.ps1` the package for the Microsoft Store. See
+`backend/BUILD.md` for how the build works and how to release, and `microsoft-store.md` for the Store.
 
 ## Known gaps (tracked, not silently skipped)
 
@@ -217,9 +210,8 @@ scaffold:
 - **Live Photo pairing uses a filename-stem heuristic**, not Apple's actual asset
   metadata (spec §9, open question 4) — see `backend/app/services/live_photo.py`.
 - **Installer / driver bundling: sidecar wiring done; bundling ruled out, not just
-  deferred** (spec §5.8, §9 open question 2): PyInstaller freezing, `externalBin`
-  wiring, and a full `cargo tauri build` producing working MSI/NSIS installers are all
-  validated end-to-end (see `backend/BUILD.md`). Apple Mobile Device Support cannot be
+  deferred** (spec §5.8, §9 open question 2): the frozen
+  backend and the installer work (see `backend/BUILD.md`). Apple Mobile Device Support cannot be
   bundled into the installer at all — it's proprietary Apple software distributed only
   through Apple's/Microsoft's own channels, not something a third-party installer may
   redistribute. Instead, the backend now detects the missing-driver condition
@@ -230,7 +222,7 @@ scaffold:
   (2172 items, ~6.3 GB) — see the `PymobiledeviceAfcClient` persistent-event-loop
   bullet below for the bugs that surfaced along the way. Still open: the same
   validation against the **frozen** PyInstaller exe specifically, not just dev mode
-  (see `backend/BUILD.md`'s "Known issues").
+  (see `backend/BUILD.md`'s "Not tested yet").
 - **`PymobiledeviceAfcClient` needs one persistent event loop for its whole session,
   not `asyncio.run()` per call** — found via the first real end-to-end transfer, which
   died with `ConnectionResetError: Connection lost` a few calls into enumeration.

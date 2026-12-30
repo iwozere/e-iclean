@@ -417,8 +417,11 @@ async def handle_settings_get(_params: EmptyParams) -> SettingsGetResult:
 @register("settings.set", SettingsSetParams)
 async def handle_settings_set(params: SettingsSetParams) -> EmptyResult:
     from app.services.settings_service import set_setting
+    from app.services.usb_power import USB_CONSENT_KEY, apply_usb_consent
 
     for key, value in params.values.items():
         if value is not None:
             set_setting(key, str(value))
+    if USB_CONSENT_KEY in params.values:
+        await asyncio.to_thread(apply_usb_consent)
     return EmptyResult()

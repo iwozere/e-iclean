@@ -4,8 +4,10 @@ import logging.handlers
 import os
 from pathlib import Path
 
-_LOG_DIR_ENV = "EICLEAN_LOG_DIR"
-_DEFAULT_LOG_DIR = Path(os.environ.get("APPDATA", ".")) / "EiClean" / "logs"
+from app.utils.app_dirs import default_data_dir
+
+_LOG_DIR_ENV = "CABLEROLL_LOG_DIR"
+_DEFAULT_LOG_DIR = default_data_dir() / "logs"
 _MAX_BYTES = 5 * 1024 * 1024
 _BACKUP_COUNT = 5
 
@@ -13,7 +15,7 @@ _configured = False
 
 
 def log_dir() -> Path:
-    """The folder holding backend.log: $EICLEAN_LOG_DIR, else %APPDATA%/EiClean/logs."""
+    """The folder holding backend.log: $CABLEROLL_LOG_DIR, else "logs" in the data folder."""
     return Path(os.environ.get(_LOG_DIR_ENV, str(_DEFAULT_LOG_DIR)))
 
 

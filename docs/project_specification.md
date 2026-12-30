@@ -1,4 +1,4 @@
-# E-iClean — Technical Specification (v1.0)
+# CableRoll — Technical Specification (v1.0)
 
 **Status:** Draft for implementation — MVP core loop (§5) validated end-to-end against
 real hardware as of 2026-07-11; see `docs/DEVELOPMENT.md` for current status and §5.10
@@ -11,21 +11,11 @@ for the acceptance-criteria checklist.
 
 ## 0. Project Naming
 
-**Chosen name: `E-iClean`**
+**Name: `CableRoll`** (chosen on 2026-12-30): the camera roll, over a cable. It names the main job, copying photos, and does not
+limit the app to one kind of phone.
 
-Fits the existing product family naming convention (e-food, e-qr, e-trading, e-call). Communicates the product's two core jobs directly — iPhone ("i") + freeing up space ("Clean") — which matches the explicit decision to scope this product to iPhone only (no Android/multi-platform ambition for this line).
-
-**Naming trade-off accepted knowingly:** the "i-" prefix sits close to Apple's own naming conventions (iPhone, iCloud, iMessage). This is **not** a trademark risk in itself (lots of third-party accessories and apps use "i-" prefixes for iPhone-related products), but worth a quick trademark/Apple-guideline sanity check before public launch — flagged as an open item in §9. The name also intentionally narrows scope to "cleanup," so if a future roadmap item moves this product toward general file management beyond iPhone storage cleanup, a rename should be revisited at that point rather than stretching this name to cover it.
-
-Alternatives considered and rejected:
-
-| Name | Why rejected |
-|---|---|
-| `E-FileTrans` | More generic/extensible, but doesn't communicate the actual value prop (freeing up phone storage) as directly as `E-iClean` |
-| `E-Offload` | Signals the job but less brandable, less obviously iPhone-specific |
-| `E-CamRoll` | Too narrow even relative to `E-iClean` — boxes the product into photos only with no room for future iPhone storage categories (e.g., large attachments, app caches) |
-
-Working name used throughout this document: **E-iClean**. Codename/package id suggestion: `com.yourcompany.eiclean`.
+Up to version 1.0.1 the app was called E-iClean, and before that E-FileTrans. The name was changed before the first release,
+because other iPhone cleaners are called iClean, and the "i-" prefix is close to Apple's names.
 
 ---
 
@@ -104,7 +94,7 @@ Users with iPhones and Windows PCs who want to free up phone storage today have 
 | Device communication | **pymobiledevice3** (Python) | Actively maintained, pure-Python, explicitly cross-platform including Windows. Implements usbmux, lockdownd pairing, and AFC file access without needing the full iTunes install. |
 | Windows USB/driver dependency | **Apple Mobile Device Support** (Apple's own small USB driver component) | Required for `usbmuxd` to function correctly on Windows per upstream libimobiledevice documentation. Must be bundled or silently installed by our installer — see §5.8. |
 | Backend process model | Python sidecar process spawned and managed by the Tauri Rust core, communicating over local stdio/socket IPC (e.g., JSON-RPC over a local pipe) | Keeps the device-comms layer in Python (where pymobiledevice3 lives) while keeping the UI layer lightweight and native. |
-| Local state store | **SQLite** (single file per app install, e.g. `%APPDATA%/EiClean/state.db`) | Simple, embedded, no server, transactional — fits the "fully local" privacy promise. |
+| Local state store | **SQLite** (single file per app install, e.g. `%APPDATA%/CableRoll/state.db`) | Simple, embedded, no server, transactional — fits the "fully local" privacy promise. |
 | Installer | **NSIS** or **WiX** for Windows installer, bundling the Python runtime (via PyInstaller/Nuitka) so end users never need Python installed separately | Avoids burdening non-technical users with manual dependency installation. |
 
 ---
@@ -115,7 +105,7 @@ This is the only feature set in scope for v1. Everything else is roadmap (§8).
 
 ### 5.1 User Flow
 
-1. User launches E-iClean on Windows.
+1. User launches CableRoll on Windows.
 2. User connects iPhone via USB cable.
 3. App detects the device via `usbmux`. If not yet paired, app prompts user to unlock the phone and tap "Trust This Computer" — app polls until pairing succeeds or times out (60s default, configurable).
 4. App establishes an AFC session and enumerates all photos/videos under `/DCIM`, building (or resuming) a transfer manifest in SQLite: file path, size, modification date, current status.
@@ -192,7 +182,7 @@ CREATE TABLE transfer_sessions (
   - On disconnect mid-transfer: mark current file `partial`, pause the queue, emit a `device_disconnected` event to the UI.
   - On reconnect (same UDID): re-establish AFC session, re-validate pairing/trust, resume the queue automatically from the first `partial`/`pending` item.
   - If a *different* device connects while a session is paused, surface a clear UI warning rather than silently mixing transfer state across devices.
-- **Windows USB power management mitigation:** on transfer start, programmatically disable USB selective suspend for the active session (via Windows Power Management APIs / `powercfg` equivalent), and restore the previous setting on app exit. This directly targets one of the most common real-world causes of "random" disconnects during large transfers.
+- **Windows USB power management mitigation:** with the user's consent (Microsoft Store policy 10.2.8), programmatically disable USB selective suspend for the active session (via Windows Power Management APIs / `powercfg` equivalent), and restore the previous setting on app exit. This directly targets one of the most common real-world causes of "random" disconnects during large transfers.
 
 ### 5.5 Connection & Reconnection Handling — UI States
 
@@ -242,7 +232,7 @@ CREATE TABLE transfer_sessions (
 
 ### 5.9 Error States & Logging
 
-- All backend errors logged to a local rotating log file (`%APPDATA%/EiClean/logs/`), never transmitted anywhere (fully local product — no telemetry in MVP).
+- All backend errors logged to a local rotating log file (`%APPDATA%/CableRoll/logs/`), never transmitted anywhere (fully local product — no telemetry in MVP).
 - User-facing error copy must avoid raw protocol/exception text; map known error classes (pairing failure, AFC timeout, disk full, permission denied) to plain-language messages with a suggested next step.
 - Provide a "Copy diagnostic info" button in Settings for support purposes (local log excerpt, no personal file paths/content beyond file names if possible).
 
@@ -318,7 +308,7 @@ These are explicitly **out of scope for v1** and should not be implemented until
 3. ~~**AFC seek/resume support:**~~ **Resolved (2026-07-11):** `pymobiledevice3`'s `AfcService` has no `fseek` at all — confirmed by reading its source and by thousands of real `seek unsupported, restarting` events across a real ~141 GB transfer. The safer default was correct: resume at the file level (one sequential handle per file, matching the live cursor), restart at the byte level whenever a requested offset doesn't match — never attempt a true byte-level seek. See `docs/DEVELOPMENT.md`.
 4. **Live Photo detection reliability:** confirm the most robust method for pairing the image and `.MOV` components (filename convention vs. metadata) across iOS versions before relying on it for the delete-safety guarantee in FR-8.
 5. **Large library enumeration performance:** validate AFC directory listing performance against very large libraries (20,000+ items) and design pagination/incremental enumeration if a full upfront listing proves slow. Partial data point (2026-07-11): a full enumeration of a ~12,179-item library completed in under a minute; still not the 20,000+ target this question asks for, and re-enumeration (upsert-only against an already-populated manifest) was consistently faster than the first pass, so incremental-enumeration pressure may be lower than originally assumed — not yet enough evidence to close this question.
-6. **Naming/trademark check:** before public launch, do a basic trademark and app-store-naming-guideline check on "E-iClean" (and the "i-" prefix generally) — this is a quick legal/branding sanity check, not a development task, but should not be skipped silently.
+6. **Naming/trademark check:** before public launch, do a basic trademark and app-store-naming-guideline check on "CableRoll" — this is a quick legal/branding sanity check, not a development task, but should not be skipped silently.
 
 ---
 
@@ -355,7 +345,7 @@ at time of writing).
   grouping in particular depends on near-duplicate detection already existing.
 - **Fully decoupled from iPhone/device connection.** Operates on any local folder(s)
   the user points it at, independent of the transfer flow (§5) entirely — not scoped
-  to E-iClean's own transfer destinations only. No AFC, no `devices` table, no
+  to CableRoll's own transfer destinations only. No AFC, no `devices` table, no
   `device_udid` anywhere in this module's data model.
 - **A separate top-level mode in the same app** ("Clean My Library" or similar name,
   TBD at implementation time), not a post-transfer step and not merged into the
@@ -402,7 +392,7 @@ at time of writing).
 
 | ID | Requirement |
 |---|---|
-| FR-L1 | App MUST scan a user-chosen local folder tree (not limited to E-iClean's own transfer destinations) for image files. |
+| FR-L1 | App MUST scan a user-chosen local folder tree (not limited to CableRoll's own transfer destinations) for image files. |
 | FR-L2 | App MUST detect exact duplicates via content hash (SHA-256) and near-duplicates via perceptual hash within a configurable similarity threshold. |
 | FR-L3 | App MUST NOT pre-select any file for deletion — every deletion in this module requires explicit per-group, per-file user selection. |
 | FR-L4 | App MUST persist scan state so a large scan (thousands of files) survives an app restart without re-hashing unchanged files. |

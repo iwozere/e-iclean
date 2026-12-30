@@ -42,6 +42,14 @@ export function setConnectionLostBanner(visible) {
   if (banner) banner.hidden = !visible;
 }
 
+/** Ask until the user has decided ("yes" or "no"), then offer the choice as a checkbox. */
+export function renderUsbConsent(value) {
+  const decided = value === "yes" || value === "no";
+  document.getElementById("usb-consent-question").hidden = decided;
+  document.getElementById("usb-consent-choice").hidden = !decided;
+  document.getElementById("usb-consent-checkbox").checked = value === "yes";
+}
+
 export function setDriverMissingBanner(visible) {
   const banner = document.getElementById("driver-missing-banner");
   if (banner) banner.hidden = !visible;

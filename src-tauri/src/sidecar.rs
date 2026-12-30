@@ -4,14 +4,39 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
-use tokio::sync::{mpsc, Mutex};
+use tokio::sync::{mpsc, oneshot, Mutex};
 
 use crate::events::BACKEND_CRASHED;
 use crate::ipc::{route_incoming_line, IpcClient, PendingMap};
+
+/// How long the backend may take to shut down by itself before it is killed.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The running backend process.
+pub struct Sidecar {
+    child: Child,
+    stop_tx: oneshot::Sender<()>,
+}
+
+impl Sidecar {
+    /// Close the backend's stdin and wait for it to exit. Killing it right away would
+    /// skip its cleanup, which restores the USB selective suspend setting of Windows.
+    pub async fn stop(mut self) {
+        let _ = self.stop_tx.send(());
+        if tokio::time::timeout(SHUTDOWN_TIMEOUT, self.child.wait())
+            .await
+            .is_err()
+        {
+            log::warn!("sidecar: backend did not exit in time, killing it");
+            let _ = self.child.kill().await;
+        }
+    }
+}
 
 /// Dev-mode sidecar location: the project's `backend/` folder with its own venv,
 /// resolved relative to the `src-tauri` crate directory (the cwd under `cargo tauri
@@ -23,30 +48,27 @@ fn dev_python_command() -> (PathBuf, PathBuf, PathBuf) {
     (backend_dir, python_exe, run_script)
 }
 
-/// Release-mode sidecar location: the frozen PyInstaller executable, installed next to
-/// the app binary. Confirmed empirically via `cargo tauri build` (see backend/BUILD.md):
-/// Tauri's `externalBin` step strips the `-<target_triple>` suffix from
-/// `binaries/eiclean-backend-x86_64-pc-windows-msvc.exe` and copies it to
-/// `eiclean-backend.exe` alongside `app.exe`, both in `target/release/` and in the
-/// installed layout (the generated NSIS script installs/deletes `$INSTDIR\eiclean-
-/// backend.exe`). No target-triple suffix or interpreter/script args needed here - the
-/// frozen exe is the entrypoint itself.
+/// Release-mode sidecar location: the folder with the frozen backend next to the app
+/// binary. The installer (tauri.bundle.conf.json) and the Microsoft Store package
+/// (build-store.ps1) both use this layout.
 fn release_backend_exe() -> Result<PathBuf, String> {
     let exe_dir = std::env::current_exe()
         .map_err(|e| format!("failed to resolve current_exe: {}", e))?
         .parent()
         .ok_or_else(|| "current_exe has no parent directory".to_string())?
         .to_path_buf();
-    Ok(exe_dir.join("eiclean-backend.exe"))
+    Ok(exe_dir
+        .join("cableroll-backend")
+        .join("cableroll-backend.exe"))
 }
 
 /// Spawn the sidecar and wire up its stdio: a writer task drains outgoing JSON-RPC
 /// requests to stdin, a reader task parses stdout lines into responses/notifications,
 /// and stderr (the sidecar's own human-readable log) is forwarded into the Rust log.
 ///
-/// Returns the `IpcClient` for issuing requests and the `Child` handle so the caller
-/// can terminate the process on app exit.
-pub async fn spawn_sidecar(app: AppHandle) -> Result<(IpcClient, Child), String> {
+/// Returns the `IpcClient` for issuing requests and the `Sidecar` handle so the caller
+/// can stop the process on app exit.
+pub async fn spawn_sidecar(app: AppHandle) -> Result<(IpcClient, Sidecar), String> {
     let (program, mut command) = if cfg!(debug_assertions) {
         let (backend_dir, python_exe, run_script) = dev_python_command();
         let mut cmd = Command::new(&python_exe);
@@ -90,10 +112,17 @@ pub async fn spawn_sidecar(app: AppHandle) -> Result<(IpcClient, Child), String>
     let pending: PendingMap = Arc::new(Mutex::new(HashMap::new()));
     let (stdin_tx, mut stdin_rx) = mpsc::unbounded_channel::<String>();
 
-    // Writer task: forward outgoing JSON-RPC lines to the sidecar's stdin.
+    // Writer task: forward outgoing JSON-RPC lines to the sidecar's stdin. Ending the
+    // task drops stdin, which tells the backend to shut down.
+    let (stop_tx, mut stop_rx) = oneshot::channel::<()>();
     tokio::spawn(async move {
         let mut stdin = stdin;
-        while let Some(line) = stdin_rx.recv().await {
+        loop {
+            let line = tokio::select! {
+                _ = &mut stop_rx => break,
+                line = stdin_rx.recv() => line,
+            };
+            let Some(line) = line else { break };
             if stdin.write_all(line.as_bytes()).await.is_err() {
                 break;
             }
@@ -142,5 +171,5 @@ pub async fn spawn_sidecar(app: AppHandle) -> Result<(IpcClient, Child), String>
     });
 
     let ipc = IpcClient::new(stdin_tx, pending);
-    Ok((ipc, child))
+    Ok((ipc, Sidecar { child, stop_tx }))
 }

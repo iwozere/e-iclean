@@ -1,6 +1,6 @@
 <div align="center">
 
-# E-iClean
+# CableRoll
 
 **Get your iPhone photos and videos onto your Windows PC — reliably, without a
 subscription, without losing progress, and without deleting anything until it's
@@ -10,7 +10,7 @@ safely copied.**
 
 ---
 
-## Why E-iClean?
+## Why CableRoll?
 
 If you've ever tried to copy a few thousand photos off an iPhone onto a Windows PC,
 you've probably hit one of these:
@@ -24,7 +24,7 @@ you've probably hit one of these:
   cluttered with unrelated features, and don't treat "safely delete the originals" as
   a first-class, careful step.
 
-E-iClean does one thing well: **copy everything in your Camera Roll to a folder you
+CableRoll does one thing well: **copy everything in your Camera Roll to a folder you
 choose on your PC, verify every file actually made it over intact, and only then let
 you free up space on your phone** — in a batch you explicitly confirm.
 
@@ -33,7 +33,7 @@ you free up space on your phone** — in a batch you explicitly confirm.
 - Copies all photos and videos from your iPhone's Camera Roll to a local folder on
   your Windows PC, over a USB cable.
 - **Survives a dropped cable or a closed laptop lid.** If the connection is
-  interrupted mid-transfer, E-iClean picks up where it left off the moment you
+  interrupted mid-transfer, CableRoll picks up where it left off the moment you
   reconnect — it doesn't restart the whole transfer, and it doesn't lose progress if
   you quit the app or reboot your PC.
 - **Never deletes anything from your phone until it's verified.** Every file is
@@ -53,7 +53,7 @@ you free up space on your phone** — in a batch you explicitly confirm.
 
 ## Clean My Library — find duplicate photos anywhere on your PC
 
-E-iClean isn't only for photos coming off your iPhone. Its **Clean My Library** mode
+CableRoll isn't only for photos coming off your iPhone. Its **Clean My Library** mode
 lets you point it at *any* folder on your computer — years of accumulated photos from
 any source — and finds:
 
@@ -74,7 +74,7 @@ to be connected to use it.
 
 ## What it doesn't do (yet)
 
-E-iClean is deliberately focused on a small set of jobs for now. Wi-Fi transfer,
+CableRoll is deliberately focused on a small set of jobs for now. Wi-Fi transfer,
 automatic blur/screenshot detection, backing up things other than photos and videos,
 and macOS support are all on the roadmap but not in this release — see
 `docs/project_specification.md` if you're curious about what's planned.
@@ -89,31 +89,32 @@ No iTunes, no iCloud account, and no software installed on the iPhone itself.
 
 ## Installation
 
-E-iClean is under active development and doesn't have a packaged installer yet —
-that's the very next milestone (see `docs/DEVELOPMENT.md`). Once it ships, installing
-will be: download the Windows installer, run it, connect your iPhone, and go.
+Download `CableRoll-Setup` from the [releases page](https://github.com/CableRoll/cableroll/releases), run it, connect
+your iPhone, and go. It needs no administrator rights. Windows may warn that the publisher is unknown, because the
+installer isn't signed: choose **More info**, then **Run anyway**.
 
-If you'd like to try the current in-progress build or contribute, see
-`docs/DEVELOPMENT.md` for how to run it from source.
+To connect an iPhone, Windows needs Apple's own USB driver. If it's missing, CableRoll shows you where to get it.
+
+If there's no release yet, or you'd like to contribute, see `docs/DEVELOPMENT.md` for how to build it from source.
 
 ## How it works, in short
 
 1. Plug in your iPhone and unlock it.
 2. Tap "Trust" on your phone the first time you connect it to this PC.
-3. E-iClean scans your Camera Roll and shows you how many items and how much space
+3. CableRoll scans your Camera Roll and shows you how many items and how much space
    that is.
 4. Pick (or confirm) a destination folder on your PC and click **Start Transfer**.
 5. Watch progress as files copy over. If the cable comes loose, reconnect it — the
    transfer resumes automatically, no lost progress.
-6. Once everything's copied, E-iClean verifies every file.
+6. Once everything's copied, CableRoll verifies every file.
 7. When you're ready, use **Free Up Space** to review exactly what will be deleted
    from your phone and confirm.
 
 ## Privacy
 
-E-iClean is fully local: your photos never leave your phone and your PC. There's
+CableRoll is fully local: your photos never leave your phone and your PC. There's
 no account, no telemetry, and no network calls beyond talking to your own iPhone over
-the USB cable.
+the USB cable. See the [privacy policy](PRIVACY.md).
 
 ## Contributing / technical docs
 
@@ -121,3 +122,10 @@ the USB cable.
 - `docs/DEVELOPMENT.md` — how to build and run this project from source
 - `docs/ipc_protocol.md` — the internal Rust↔Python communication contract
 - `AGENTS.md` — coding conventions for contributors (human or AI)
+
+## License
+
+CableRoll is free software under the [GNU General Public License](LICENSE), version 3 or later.
+
+iPhone is a trademark of Apple Inc., registered in the U.S. and other countries and regions. CableRoll is an independent
+app and is not affiliated with or endorsed by Apple.

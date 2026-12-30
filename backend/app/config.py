@@ -1,19 +1,16 @@
 """All tunables live here, with sane defaults, overridable via environment variables."""
-import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-def _default_app_data_dir() -> Path:
-    return Path(os.environ.get("APPDATA", ".")) / "EiClean"
+from app.utils.app_dirs import default_data_dir
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="EICLEAN_")
+    model_config = SettingsConfigDict(env_prefix="CABLEROLL_")
 
     # Storage locations
-    APP_DATA_DIR: Path = _default_app_data_dir()
+    APP_DATA_DIR: Path = default_data_dir()
     DB_FILENAME: str = "state.db"
 
     # Device discovery / pairing
